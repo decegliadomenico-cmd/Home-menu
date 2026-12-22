@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Menu & Spesa 2 Settimane</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24 max-w-lg mx-auto bg-slate-50 min-h-screen shadow-sm">
+
+  <!-- HEADER -->
+  <header class="bg-emerald-600 text-white px-4 py-3.5 sticky top-0 z-20 shadow-md">
+    <div class="flex justify-between items-center gap-2">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">Menu di Casa</h1>
+        <p class="text-[11px] text-emerald-100" id="sync-status">Modalità Locale (Pronta per Sync)</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="openOnboardingModal()" class="text-xs bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-full font-semibold flex items-center gap-1">
+          <span>✨</span>
+          <span>Template</span>
+        </button>
+        <button onclick="openSettingsModal()" class="text-xs bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-full font-semibold flex items-center gap-1 shadow-sm">
+          <span>⚙️</span>
+          <span>Sync & Profili</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SEZIONE 1: PIANO 2 SETTIMANE -->
+  <main id="view-plan" class="p-4 space-y-3.5">
+    <!-- Selettore Settimana -->
+    <div class="flex bg-slate-200 p-1 rounded-xl">
+      <button onclick="setWeek(1)" id="btn-week-1" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition">
+        Settimana 1
+      </button>
+      <button onclick="setWeek(2)" id="btn-week-2" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 transition">
+        Settimana 2
+      </button>
+    </div>
+
+    <!-- Selettore Profilo Macro (Lui / Lei / Lui + Lei) + Azioni -->
+    <div class="flex justify-between items-center bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm gap-2">
+      <div class="flex items-center gap-1 flex-wrap">
+        <span class="text-xs text-slate-500 font-medium mr-0.5">Macro:</span>
+        <button onclick="setActiveProfile('p1')" id="prof-btn-p1" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">Lui</button>
+        <button onclick="setActiveProfile('p2')" id="prof-btn-p2" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 transition">Lei</button>
+        <button onclick="setActiveProfile('both')" id="prof-btn-both" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 transition">Lui + Lei</button>
+      </div>
+      <button onclick="clearCurrentWeek()" class="text-xs text-rose-600 hover:underline font-medium shrink-0">Svuota sett.</button>
+    </div>
+
+    <!-- Lista Giorni -->
+    <div id="days-container" class="space-y-3"></div>
+  </main>
+
+  <!-- SEZIONE 2: I NOSTRI PIATTI -->
+  <main id="view-dishes" class="p-4 space-y-4 hidden">
+    <div class="flex justify-between items-center">
+      <h2 class="text-base font-bold text-slate-800">Elenco Piatti (14 Default + Tuoi)</h2>
+      <button onclick="toggleDishForm()" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow hover:bg-emerald-700">
+        + Nuovo Piatto
+      </button>
+    </div>
+
+    <!-- Form Nuovo / Modifica Piatto -->
+    <form id="dish-form" onsubmit="saveDishForm(event)" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3 hidden">
+      <input type="hidden" id="editing-dish-id" value="" />
+      <h3 id="dish-form-title" class="text-sm font-bold text-emerald-700">Aggiungi un nuovo piatto (1 porzione base)</h3>
+
+      <!-- Selettore Icona / Immagine Piatto -->
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1.5">Scegli icona / illustrazione del piatto</label>
+        <input type="hidden" id="dish-icon" value="🍗" />
+        <div id="icon-picker-grid" class="grid grid-cols-6 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200 max-h-36 overflow-y-auto"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Nome del piatto *</label>
+        <input type="text" id="dish-name" required placeholder="Es. Pollo 150 gr, pasta 80 gr e zucchine 200 gr" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Ingredienti base con grammature (separati da virgola)</label>
+        <input type="text" id="dish-ingredients" oninput="previewIngredientsMacros()" placeholder="Es. Petto di pollo 150 gr, Pasta 80 gr, Zucchine 200 gr, Olio EVO 10 gr" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        <div id="ingredients-macro-preview" class="text-[11px] text-emerald-700 mt-1 hidden"></div>
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" onclick="calculateMacrosFromIngredients()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">
+            ⚡ Calcola da ingredienti
+          </button>
+          <button type="button" onclick="estimateMacrosFromKcal()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">
+            ⚖️ Stima da Kcal
+          </button>
+          <button type="button" onclick="recalcKcalFromMacros()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">
+            🔄 Kcal da Macro
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Categoria</label>
+          <select id="dish-category" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white">
+            <option value="Carne">🥩 Carne</option>
+            <option value="Pesce">🐟 Pesce</option>
+            <option value="Primo">🍝 Primo</option>
+            <option value="Uova/Formaggi">🥚 Uova/Formaggi</option>
+            <option value="Legumi/Veg">🥗 Legumi/Veg</option>
+            <option value="Extra/Libero">🍕 Extra/Libero</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Kcal (1 porzione) *</label>
+          <input type="number" id="dish-kcal" required placeholder="Es. 550" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Proteine (g)</label>
+          <input type="number" id="dish-pro" oninput="recalcKcalFromMacros()" placeholder="Es. 45" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Carbo (g)</label>
+          <input type="number" id="dish-carb" oninput="recalcKcalFromMacros()" placeholder="Es. 50" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Grassi (g)</label>
+          <input type="number" id="dish-fat" oninput="recalcKcalFromMacros()" placeholder="Es. 15" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="submit" class="flex-1 bg-emerald-600 text-white py-2 rounded-lg text-sm font-semibold">Salva Piatto</button>
+        <button type="button" onclick="toggleDishForm()" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg text-sm font-medium">Annulla</button>
+      </div>
+    </form>
+
+    <!-- Filtro Categoria -->
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="category-filters"></div>
+
+    <!-- Lista Piatti -->
+    <div id="dishes-list" class="space-y-2.5"></div>
+  </main>
+
+  <!-- SEZIONE 3: LISTA DELLA SPESA UNICA PER ENTRAMBI -->
+  <main id="view-shopping" class="p-4 space-y-3.5 hidden">
+    <div class="flex justify-between items-center gap-2">
+      <div>
+        <h2 class="text-base font-bold text-slate-800">Lista della Spesa Unica</h2>
+        <p class="text-[11px] text-emerald-700 font-medium" id="shopping-couple-label">Totale combinato Lui + Lei</p>
+      </div>
+      <select id="shopping-filter" onchange="renderShoppingList()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+        <option value="custom">Giorni a scelta (1-14)</option>
+        <option value="1">Solo Settimana 1</option>
+        <option value="2">Solo Settimana 2</option>
+        <option value="all">Entrambe le settimane</option>
+      </select>
+    </div>
+
+    <!-- Selettore Stile Spesa: Per Reparti / Elenco Unico -->
+    <div class="flex bg-slate-200 p-1 rounded-xl">
+      <button type="button" onclick="setShoppingViewMode('departments')" id="shop-mode-dept" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition">
+        🏪 Per Reparti
+      </button>
+      <button type="button" onclick="setShoppingViewMode('flat')" id="shop-mode-flat" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-600 transition">
+        📋 Elenco Unico
+      </button>
+    </div>
+
+    <!-- Selettore manuale a spunta da 1 a 14 giorni -->
+    <div id="custom-days-picker" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
+      <div class="flex justify-between items-center">
+        <span class="text-xs font-bold text-slate-700">Spunta i giorni per la spesa (da 1 a 14):</span>
+        <span id="custom-days-count" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0 / 14</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="quickSelectDays('w1')" class="text-[10px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700">Tutta S1</button>
+        <button type="button" onclick="quickSelectDays('w2')" class="text-[10px] font-bold px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700">Tutta S2</button>
+        <button type="button" onclick="quickSelectDays('all')" class="text-[10px] font-bold px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700">Tutti (14)</button>
+        <button type="button" onclick="quickSelectDays('none')" class="text-[10px] font-bold px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600">Azzera</button>
+      </div>
+      <div id="custom-days-checkboxes" class="grid grid-cols-2 gap-1.5"></div>
+    </div>
+
+    <!-- Aggiungi voce extra -->
+    <form onsubmit="addExtraItem(event)" class="flex gap-2">
+      <input type="text" id="extra-item-input" placeholder="Aggiungi extra per entrambi (es. Olio, Sale, Frutta...)" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+      <button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">+</button>
+    </form>
+
+    <!-- Elenco Spesa -->
+    <div id="shopping-list-container" class="space-y-3"></div>
+
+    <div class="flex justify-end">
+      <button onclick="resetCheckedItems()" class="text-xs text-slate-500 hover:text-slate-700 underline">Deseleziona tutto</button>
+    </div>
+  </main>
+
+  <!-- MODALE ONBOARDING & TEMPLATE SETTIMANALI -->
+  <div id="onboarding-modal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-4 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-start pb-2 border-b border-slate-100">
+        <div>
+          <h3 class="font-bold text-slate-800 text-base">✨ Scegli il Template & Preferenze</h3>
+          <p class="text-xs text-slate-500">Modificabile in qualsiasi momento dall'header o dalle impostazioni.</p>
+        </div>
+        <button onclick="closeOnboardingModal(true)" class="text-slate-400 hover:text-slate-600 text-2xl font-bold px-1">&times;</button>
+      </div>
+
+      <!-- 1. Template Menu -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">1. Piano Settimanale Prontissimo</h4>
+        <div class="grid grid-cols-1 gap-2" id="template-cards"></div>
+      </div>
+
+      <!-- 2. Dove applicarlo -->
+      <div class="space-y-1.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">2. Applica template a:</h4>
+        <div class="flex gap-2">
+          <label class="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold cursor-pointer">
+            <input type="radio" name="tpl-target" value="1" checked class="accent-emerald-600" />
+            <span>Settimana 1</span>
+          </label>
+          <label class="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold cursor-pointer">
+            <input type="radio" name="tpl-target" value="2" class="accent-emerald-600" />
+            <span>Settimana 2</span>
+          </label>
+          <label class="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold cursor-pointer">
+            <input type="radio" name="tpl-target" value="both" class="accent-emerald-600" />
+            <span>Entrambe</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Stile Spesa -->
+      <div class="space-y-1.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">3. Vista Lista della Spesa</h4>
+        <div class="flex gap-2">
+          <label class="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold cursor-pointer">
+            <input type="radio" name="onb-shop-mode" value="departments" checked class="accent-emerald-600" />
+            <span>🏪 Per Reparti</span>
+          </label>
+          <label class="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold cursor-pointer">
+            <input type="radio" name="onb-shop-mode" value="flat" class="accent-emerald-600" />
+            <span>📋 Elenco Unico</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. Profili rapidi -->
+      <div class="space-y-1.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">4. Nomi & Target (Pranzo + Cena)</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="onb-name-p1" placeholder="Nome 1 (es. Lui)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          <input type="number" id="onb-target-p1" placeholder="Kcal (es. 1750)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="onb-name-p2" placeholder="Nome 2 (es. Lei)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          <input type="number" id="onb-target-p2" placeholder="Kcal (es. 1450)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+        </div>
+      </div>
+
+      <!-- 5. Codice Famiglia -->
+      <div class="space-y-1.5 pt-1 border-t border-slate-100">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">5. Codice Famiglia (opzionale, per Sync)</h4>
+        <div class="flex gap-1.5">
+          <input type="text" id="onb-family-code" placeholder="Es. casa-4829" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          <button type="button" onclick="generateFamilyCodeInto('onb-family-code')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-200">Genera</button>
+          <button type="button" onclick="copyFamilyCodeFrom('onb-family-code')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold border border-emerald-200">Copia</button>
+        </div>
+        <p class="text-[11px] text-slate-400">Condividilo con il partner per sincronizzare lo stesso piano tra due telefoni.</p>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="applyOnboardingSelection()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow">
+          Applica e Inizia
+        </button>
+        <button type="button" onclick="closeOnboardingModal(true)" class="px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium">
+          Salta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE SELEZIONE PASTO VISIVA -->
+  <div id="meal-modal" class="fixed inset-0 bg-black/50 z-30 hidden flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-4 max-h-[88vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2.5 border-b border-slate-100">
+        <div>
+          <h3 class="font-bold text-slate-800" id="modal-title">Scegli il piatto</h3>
+          <p class="text-xs text-slate-500" id="modal-subtitle"></p>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold px-2">&times;</button>
+      </div>
+
+      <!-- Scelta moltiplicatore porzione -->
+      <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 mt-2.5 grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1" id="label-mult-p1">Porzione Lui</label>
+          <select id="select-mult-p1" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-semibold">
+            <option value="0.75">0.75x (ridotta)</option>
+            <option value="1" selected>1x (base piano)</option>
+            <option value="1.25">1.25x (+25%)</option>
+            <option value="1.5">1.5x (+50%)</option>
+            <option value="2">2x (doppia)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1" id="label-mult-p2">Porzione Lei</label>
+          <select id="select-mult-p2" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-semibold">
+            <option value="0.75">0.75x (ridotta)</option>
+            <option value="1" selected>1x (base piano)</option>
+            <option value="1.25">1.25x (+25%)</option>
+            <option value="1.5">1.5x (+50%)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Ricerca rapida -->
+      <input type="text" id="modal-search" oninput="renderModalDishes()" placeholder="Cerca piatto (es. lenticchie, feta, pane, caprino, piadina...)" class="mt-2.5 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+
+      <!-- Filtri Categoria nel Modale -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-2" id="modal-category-filters"></div>
+
+      <!-- GRIGLIA VISIVA ICONE PIATTI -->
+      <div id="modal-dishes-list" class="overflow-y-auto grid grid-cols-2 gap-2.5 flex-1 pr-0.5 pb-1"></div>
+
+      <button onclick="assignDishToSlot(null)" class="mt-3 w-full py-2.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-semibold border border-rose-200">
+        Rimuovi piatto da questo slot
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALE IMPOSTAZIONI (PROFILI + FIREBASE SYNC) -->
+  <div id="settings-modal" class="fixed inset-0 bg-black/50 z-30 hidden flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-4 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <h3 class="font-bold text-slate-800">Impostazioni Famiglia & Sync</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <!-- Nomi e Target -->
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">1. Nomi e Target Giornalieri (Pranzo + Cena)</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-500">Nome Profilo 1</label>
+            <input type="text" id="set-name-p1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500">Target Kcal (Pranzo+Cena)</label>
+            <input type="number" id="set-target-p1" placeholder="Es. 1750" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-500">Nome Profilo 2</label>
+            <input type="text" id="set-name-p2" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500">Target Kcal (Pranzo+Cena)</label>
+            <input type="number" id="set-target-p2" placeholder="Es. 1450" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Template & Spesa -->
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">2. Template Settimanali</h4>
+        <button type="button" onclick="closeSettingsModal(); openOnboardingModal();" class="w-full py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">
+          ✨ Apri scelta Template & Stile Spesa
+        </button>
+      </div>
+
+      <!-- Sincronizzazione -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-100">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">3. Sincronizzazione Famiglia (Sync)</h4>
+        <p class="text-xs text-slate-500 leading-relaxed" id="sync-hint-text">
+          Inserisci un <strong>Codice Famiglia</strong> unico e condividilo con il partner: entrambi i telefoni vedranno lo stesso piano e la stessa lista della spesa in tempo reale.
+        </p>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Codice Famiglia (es. casa-4829)</label>
+          <div class="flex gap-1.5">
+            <input type="text" id="set-family-code" placeholder="Scegli o genera un codice" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+            <button type="button" onclick="generateFamilyCodeInto('set-family-code')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-200">Genera</button>
+            <button type="button" onclick="copyFamilyCodeFrom('set-family-code')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold border border-emerald-200">Copia</button>
+          </div>
+        </div>
+
+        <!-- Sezione admin nascosta se DEFAULT_FIREBASE_CONFIG è impostata -->
+        <div class="pt-1">
+          <button type="button" onclick="toggleAdminFirebaseBox()" class="text-[11px] text-slate-400 hover:text-slate-600 underline">
+            ⚙️ Configurazione avanzata (solo admin)
+          </button>
+          <div id="admin-firebase-box" class="mt-2 hidden space-y-1.5">
+            <label class="block text-[11px] font-semibold text-slate-600">Firebase Config (oggetto JSON — solo per override locale)</label>
+            <textarea id="set-firebase-config" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}' class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="saveSettings()" class="flex-1 bg-emerald-600 text-white py-2.5 rounded-xl text-sm font-bold shadow">Salva e Applica</button>
+        <button onclick="closeSettingsModal()" class="px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA DI NAVIGAZIONE IN BASSO -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-white border-t border-slate-200 flex justify-around py-2 z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+    <button onclick="switchTab('plan')" id="nav-plan" class="flex flex-col items-center text-emerald-600 font-semibold text-xs py-1 px-4">
+      <span class="text-lg mb-0.5">📅</span>
+      <span>2 Settimane</span>
+    </button>
+    <button onclick="switchTab('dishes')" id="nav-dishes" class="flex flex-col items-center text-slate-400 font-medium text-xs py-1 px-4">
+      <span class="text-lg mb-0.5">🍽️</span>
+      <span>Piatti</span>
+    </button>
+    <button onclick="switchTab('shopping')" id="nav-shopping" class="flex flex-col items-center text-slate-400 font-medium text-xs py-1 px-4">
+      <span class="text-lg mb-0.5">🛒</span>
+      <span>Spesa</span>
+    </button>
+  </nav>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAZIONE FIREBASE DI DEFAULT (solo per l'admin prima di pubblicare)
+    // Incolla qui la tua config Firebase per far provare l'app ad altre coppie
+    // senza che debbano inserire parametri tecnici. Lascia null per test locale.
+    // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = null;
+    /* Esempio:
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSy...",
+      authDomain: "tuoprogetto.firebaseapp.com",
+      projectId: "tuoprogetto",
+      storageBucket: "tuoprogetto.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123456789:web:abc..."
+    };
+    */
+
+    const STORAGE_KEY = "mealPlannerCasaV14";
+    const SYNC_KEY = "mealPlannerFirebaseSync";
+
+    const safeStorage = {
+      get(k) {
+        try { return localStorage.getItem(k); } catch (e) { return null; }
+      },
+      set(k, v) {
+        try { localStorage.setItem(k, v); } catch (e) {}
+      }
+    };
+
+    const DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
+    const CATEGORIES = ["Tutti", "Carne", "Pesce", "Primo", "Uova/Formaggi", "Legumi/Veg", "Extra/Libero"];
+
+    const FOOD_ICONS = [
+      "🍗", "🥩", "🍔", "🥓", "🍖", "🌭",
+      "🐟", "🍣", "🍤", "🦑", "🦀", "🐙",
+      "🍝", "🍜", "🍚", "🥘", "🍲", "🍛",
+      "🥚", "🍳", "🧀", "🥛", "🥪", "🥖",
+      "🥗", "🥦", "🥔", "🥕", "🍅", "🫘",
+      "🍕", "🌮", "🌯", "🥙", "🥞", "🍎"
+    ];
+
+    const CATEGORY_STYLES = {
+      "Carne": { bg: "bg-rose-50", border: "border-rose-200", badge: "bg-rose-100 text-rose-700", iconBg: "bg-rose-100/80" },
+      "Pesce": { bg: "bg-sky-50", border: "border-sky-200", badge: "bg-sky-100 text-sky-700", iconBg: "bg-sky-100/80" },
+      "Primo": { bg: "bg-amber-50", border: "border-amber-200", badge: "bg-amber-100 text-amber-800", iconBg: "bg-amber-100/80" },
+      "Uova/Formaggi": { bg: "bg-yellow-50", border: "border-yellow-200", badge: "bg-yellow-100 text-yellow-800", iconBg: "bg-yellow-100/80" },
+      "Legumi/Veg": { bg: "bg-emerald-50", border: "border-emerald-200", badge: "bg-emerald-100 text-emerald-700", iconBg: "bg-emerald-100/80" },
+      "Extra/Libero": { bg: "bg-purple-50", border: "border-purple-200", badge: "bg-purple-100 text-purple-700", iconBg: "bg-purple-100/80" }
+    };
+
+    const CATEGORY_MACRO_RATIOS = {
+      "Carne": { p: 0.35, c: 0.35, f: 0.30 },
+      "Pesce": { p: 0.35, c: 0.35, f: 0.30 },
+      "Primo": { p: 0.15, c: 0.60, f: 0.25 },
+      "Uova/Formaggi": { p: 0.22, c: 0.38, f: 0.40 },
+      "Legumi/Veg": { p: 0.20, c: 0.55, f: 0.25 },
+      "Extra/Libero": { p: 0.15, c: 0.50, f: 0.35 }
+    };
+
+    // Tabella nutrizionale interna per 100g (o per unità per le uova)
+    const NUTRITION_DB = [
+      { keys: ["petto di pollo", "pollo"], p: 23, c: 0, f: 1.5, kcal: 110 },
+      { keys: ["fesa di tacchino", "tacchino affettato"], p: 24, c: 1, f: 1.5, kcal: 115 },
+      { keys: ["tacchino"], p: 22, c: 0, f: 2, kcal: 109 },
+      { keys: ["carne magra", "vitello", "manzo"], p: 21, c: 0, f: 3.5, kcal: 118 },
+      { keys: ["pesce", "merluzzo", "orata", "spigola", "nasello"], p: 18, c: 0, f: 2, kcal: 90 },
+      { keys: ["salmone"], p: 20, c: 0, f: 13, kcal: 208 },
+      { keys: ["tonno"], p: 24, c: 0, f: 1, kcal: 105 },
+      { keys: ["pasta"], p: 13, c: 72, f: 1.5, kcal: 355 },
+      { keys: ["riso"], p: 7, c: 79, f: 0.6, kcal: 350 },
+      { keys: ["pane"], p: 9, c: 50, f: 2, kcal: 255 },
+      { keys: ["piadina"], p: 8, c: 50, f: 8, kcal: 305 },
+      { keys: ["patate", "patata"], p: 2, c: 18, f: 0.1, kcal: 80 },
+      { keys: ["lenticchie"], p: 23, c: 54, f: 1, kcal: 325 },
+      { keys: ["ceci", "fagioli"], p: 20, c: 52, f: 3, kcal: 320 },
+      { keys: ["uova", "uovo"], perUnit: true, p: 6.5, c: 0.5, f: 5, kcal: 75 },
+      { keys: ["feta"], p: 14, c: 4, f: 21, kcal: 264 },
+      { keys: ["caprino"], p: 18, c: 2, f: 20, kcal: 260 },
+      { keys: ["yogurt greco", "yogurt"], p: 10, c: 4, f: 0.5, kcal: 60 },
+      { keys: ["fiocchi di latte"], p: 12, c: 3, f: 4, kcal: 98 },
+      { keys: ["olio evo", "olio"], p: 0, c: 0, f: 100, kcal: 900 },
+      { keys: ["frutta", "mela", "pera", "banana"], p: 0.5, c: 13, f: 0.2, kcal: 56 },
+      { keys: ["zucchine", "broccoletti", "spinaci", "peperoni", "melanzane", "finocchi", "carote", "bietole", "cicoria", "lattuga", "rucola", "pomodori", "pomodorini", "cavolo nero", "zucca", "verdure", "contorno"], p: 2, c: 4, f: 0.2, kcal: 26 }
+    ];
+
+    const DEPARTMENTS = [
+      { id: "ortofrutta", title: "🥬 Ortofrutta", keys: ["zucchine", "pomodor", "patat", "broccolett", "spinac", "peperon", "melanzan", "cavolo", "zucca", "finocch", "carot", "bietol", "cicori", "lattug", "rucol", "cetriol", "ravanell", "frutta", "verdure", "insalata", "mela", "pera", "banana"] },
+      { id: "macelleria", title: "🥩 Macelleria & Pescheria", keys: ["pollo", "tacchino", "carne", "vitello", "manzo", "pesce", "salmone", "merluzzo", "orata", "spigola"] },
+      { id: "frigo", title: "🥚 Frigo, Uova & Latticini", keys: ["uova", "uovo", "feta", "caprino", "yogurt", "fiocchi", "formagg", "mozzarella", "latte", "affettato", "fesa"] },
+      { id: "dispensa", title: "🍝 Panetteria & Dispensa", keys: ["pasta", "pane", "piadina", "riso", "lenticch", "ceci", "fagiol", "tonno", "farina", "avena"] },
+      { id: "condimenti", title: "🫒 Condimenti & Extra", keys: ["olio", "aceto", "sale", "pepe", "spezie", "salsa"] }
+    ];
+
+    const DEFAULT_DISHES = [
+      {
+        id: "p_pollo_pasta",
+        icon: "🍝",
+        name: "Pranzo: Petto di pollo 130 gr, pasta 80 gr, zucchine e pomodorini 200 gr + frutta 150 gr",
+        category: "Carne",
+        kcal: 790,
+        pro: 40,
+        carb: 84,
+        fat: 32,
+        ingredients: ["Petto di pollo 130 gr", "Pasta 80 gr", "Zucchine e pomodorini 200 gr", "Olio EVO", "Frutta fresca 150 gr"]
+      },
+      {
+        id: "p_tacchino_patate",
+        icon: "🍗",
+        name: "Pranzo: Tacchino 130 gr, patate 300 gr, broccoletti 200 gr + frutta 150 gr",
+        category: "Carne",
+        kcal: 745,
+        pro: 39,
+        carb: 74,
+        fat: 31,
+        ingredients: ["Tacchino 130 gr", "Patate 300 gr", "Broccoletti 200 gr", "Olio EVO", "Frutta fresca 150 gr"]
+      },
+      {
+        id: "p_uova_pane",
+        icon: "🍳",
+        name: "Pranzo: Uova 2, pane 80 gr, spinaci 200 gr + frutta 150 gr",
+        category: "Uova/Formaggi",
+        kcal: 735,
+        pro: 25,
+        carb: 68,
+        fat: 38,
+        ingredients: ["Uova 2", "Pane 80 gr", "Spinaci freschi 200 gr", "Olio EVO", "Frutta fresca 150 gr"]
+      },
+      {
+        id: "p_feta_pane",
+        icon: "🧀",
+        name: "Pranzo: Feta 50 gr, pane 80 gr, peperoni e melanzane 200 gr + frutta 150 gr",
+        category: "Uova/Formaggi",
+        kcal: 730,
+        pro: 22,
+        carb: 66,
+        fat: 39,
+        ingredients: ["Feta 50 gr", "Pane 80 gr", "Peperoni e melanzane 200 gr", "Olio EVO", "Frutta fresca 150 gr"]
+      },
+      {
+        id: "p_caprino_pasta",
+        icon: "🐐",
+        name: "Pranzo: Caprino 80 gr, pasta 80 gr, zucchine e pomodorini 200 gr + frutta 150 gr",
+        category: "Uova/Formaggi",
+        kcal: 785,
+        pro: 26,
+        carb: 82,
+        fat: 38,
+        ingredients: ["Caprino 80 gr", "Pasta 80 gr", "Zucchine e pomodorini 200 gr", "Olio EVO", "Frutta fresca 150 gr"]
+      },
+      {
+        id: "p_zuppa_lenticchie",
+        icon: "🍲",
+        name: "Pranzo: Lenticchie 80 gr, cavolo nero 100 gr, zucca 150 gr, pane 50 gr + frutta 150 gr",
+        category: "Legumi/Veg",
+        kcal: 695,
+        pro: 26,
+        carb: 82,
+        fat: 26,
+        ingredients: ["Lenticchie secche 80 gr", "Cavolo nero 100 gr", "Zucca 150 gr", "Pane 50 gr", "Olio EVO", "Frutta fresca 150 gr"]
+      },
+      {
+        id: "p_pesce_patate",
+        icon: "🐟",
+        name: "Pranzo: Pesce 150 gr, patate 300 gr, finocchi e carote 200 gr + frutta 150 gr",
+        category: "Pesce",
+        kcal: 725,
+        pro: 42,
+        carb: 72,
+        fat: 28,
+        ingredients: ["Pesce fresco 150 gr", "Patate 300 gr", "Finocchi e carote 200 gr", "Olio EVO", "Frutta fresca 150 gr"]
+      },
+      {
+        id: "c_pollo_pane",
+        icon: "🥖",
+        name: "Cena: Petto di pollo 120 gr, pane 100 gr e zucchine grigliate 200 gr",
+        category: "Carne",
+        kcal: 685,
+        pro: 36,
+        carb: 62,
+        fat: 31,
+        ingredients: ["Petto di pollo 120 gr", "Pane 100 gr", "Zucchine 200 gr", "Olio EVO"]
+      },
+      {
+        id: "c_vitello_pane",
+        icon: "🥩",
+        name: "Cena: Carne magra 120 gr, pane 100 gr e bietole/cicoria 200 gr",
+        category: "Carne",
+        kcal: 695,
+        pro: 35,
+        carb: 62,
+        fat: 32,
+        ingredients: ["Carne magra 120 gr", "Pane 100 gr", "Bietole o cicoria 200 gr", "Olio EVO"]
+      },
+      {
+        id: "c_piadina_tacchino",
+        icon: "🥙",
+        name: "Cena: Piadina 100 gr con fesa di tacchino 120 gr e insalata/pomodori 200 gr",
+        category: "Carne",
+        kcal: 710,
+        pro: 35,
+        carb: 68,
+        fat: 32,
+        ingredients: ["Piadina 100 gr", "Fesa di tacchino 120 gr", "Lattuga, rucola e pomodori 200 gr", "Olio EVO"]
+      },
+      {
+        id: "c_uova_pane",
+        icon: "🥚",
+        name: "Cena: Uova 2, pane 100 gr e spinaci o zucchine 200 gr",
+        category: "Uova/Formaggi",
+        kcal: 675,
+        pro: 23,
+        carb: 62,
+        fat: 36,
+        ingredients: ["Uova 2", "Pane 100 gr", "Spinaci o zucchine 200 gr", "Olio EVO"]
+      },
+      {
+        id: "c_caprino_pane",
+        icon: "🐐",
+        name: "Cena: Caprino 80 gr, pane 100 gr e melanzane/zucchine 200 gr",
+        category: "Uova/Formaggi",
+        kcal: 705,
+        pro: 25,
+        carb: 60,
+        fat: 39,
+        ingredients: ["Caprino 80 gr", "Pane 100 gr", "Melanzane o zucchine 200 gr", "Olio EVO"]
+      },
+      {
+        id: "c_feta_pane",
+        icon: "🧀",
+        name: "Cena: Feta 50 gr, pane 100 gr e peperoni/zucchine 200 gr",
+        category: "Uova/Formaggi",
+        kcal: 675,
+        pro: 22,
+        carb: 62,
+        fat: 35,
+        ingredients: ["Feta 50 gr", "Pane 100 gr", "Peperoni o zucchine 200 gr", "Olio EVO"]
+      },
+      {
+        id: "c_tacchino_pane",
+        icon: "🍗",
+        name: "Cena: Tacchino 120 gr, pane 100 gr e zucchine/carote grigliate 200 gr",
+        category: "Carne",
+        kcal: 680,
+        pro: 36,
+        carb: 62,
+        fat: 30,
+        ingredients: ["Tacchino 120 gr", "Pane 100 gr", "Zucchine e carote 200 gr", "Olio EVO"]
+      }
+    ];
+
+    const TEMPLATES = [
+      {
+        id: "balanced",
+        icon: "🏠",
+        title: "Equilibrato di Casa",
+        desc: "Il piano bilanciato classico con pollo, tacchino, pesce, legumi, uova e formaggi freschi.",
+        build: () => ({
+          "Lunedì": { lunch: { dishId: "p_pollo_pasta", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_piadina_tacchino", multP1: 1.25, multP2: 1 } },
+          "Martedì": { lunch: { dishId: "p_uova_pane", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_vitello_pane", multP1: 1.25, multP2: 1 } },
+          "Mercoledì": { lunch: { dishId: "p_zuppa_lenticchie", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_caprino_pane", multP1: 1.25, multP2: 1 } },
+          "Giovedì": { lunch: { dishId: "p_tacchino_patate", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_uova_pane", multP1: 1.25, multP2: 1 } },
+          "Venerdì": { lunch: { dishId: "p_feta_pane", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_pollo_pane", multP1: 1.25, multP2: 1 } },
+          "Sabato": { lunch: { dishId: "p_caprino_pasta", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_feta_pane", multP1: 1.25, multP2: 1 } },
+          "Domenica": { lunch: { dishId: "p_pesce_patate", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_tacchino_pane", multP1: 1.25, multP2: 1 } }
+        })
+      },
+      {
+        id: "high_protein",
+        icon: "💪",
+        title: "Alta Quota Proteica",
+        desc: "Più carne magra, pesce e fesa di tacchino durante la settimana per supportare gli allenamenti.",
+        build: () => ({
+          "Lunedì": { lunch: { dishId: "p_pollo_pasta", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_pollo_pane", multP1: 1.25, multP2: 1 } },
+          "Martedì": { lunch: { dishId: "p_tacchino_patate", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_piadina_tacchino", multP1: 1.25, multP2: 1 } },
+          "Mercoledì": { lunch: { dishId: "p_pesce_patate", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_vitello_pane", multP1: 1.25, multP2: 1 } },
+          "Giovedì": { lunch: { dishId: "p_pollo_pasta", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_tacchino_pane", multP1: 1.25, multP2: 1 } },
+          "Venerdì": { lunch: { dishId: "p_tacchino_patate", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_uova_pane", multP1: 1.25, multP2: 1 } },
+          "Sabato": { lunch: { dishId: "p_pesce_patate", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_piadina_tacchino", multP1: 1.25, multP2: 1 } },
+          "Domenica": { lunch: { dishId: "p_zuppa_lenticchie", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_vitello_pane", multP1: 1.25, multP2: 1 } }
+        })
+      },
+      {
+        id: "quick",
+        icon: "⚡",
+        title: "Veloce & Pratico",
+        desc: "Pasti veloci a base di piadina, uova, feta, caprino e piatti facili da preparare in 15 minuti.",
+        build: () => ({
+          "Lunedì": { lunch: { dishId: "p_uova_pane", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_piadina_tacchino", multP1: 1.25, multP2: 1 } },
+          "Martedì": { lunch: { dishId: "p_feta_pane", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_pollo_pane", multP1: 1.25, multP2: 1 } },
+          "Mercoledì": { lunch: { dishId: "p_caprino_pasta", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_uova_pane", multP1: 1.25, multP2: 1 } },
+          "Giovedì": { lunch: { dishId: "p_pollo_pasta", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_feta_pane", multP1: 1.25, multP2: 1 } },
+          "Venerdì": { lunch: { dishId: "p_uova_pane", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_caprino_pane", multP1: 1.25, multP2: 1 } },
+          "Sabato": { lunch: { dishId: "p_feta_pane", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_piadina_tacchino", multP1: 1.25, multP2: 1 } },
+          "Domenica": { lunch: { dishId: "p_pesce_patate", multP1: 1.25, multP2: 1 }, dinner: { dishId: "c_tacchino_pane", multP1: 1.25, multP2: 1 } }
+        })
+      },
+      {
+        id: "empty",
+        icon: "📝",
+        title: "Settimana Vuota",
+        desc: "Parti da zero e componi tu ogni singolo pranzo e cena giorno per giorno.",
+        build: () => ({})
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      onboardingCompleted: false,
+      shoppingViewMode: "departments",
+      currentWeek: 1,
+      activeProfile: "p1",
+      profiles: {
+        p1: { name: "Lui", targetKcal: 1750 },
+        p2: { name: "Lei", targetKcal: 1450 }
+      },
+      dishes: DEFAULT_DISHES,
+      plan: {
+        1: TEMPLATES[0].build(),
+        2: {}
+      },
+      selectedCustomDays: [
+        { week: 1, day: "Lunedì" },
+        { week: 1, day: "Martedì" },
+        { week: 1, day: "Mercoledì" }
+      ],
+      extraShopping: ["Aceto di mele", "Cetrioli e ravanelli freschi"],
+      checkedShopping: {}
+    };
+
+    function cloneDefault(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function loadInitialState() {
+      const base = cloneDefault(DEFAULT_STATE);
+      try {
+        const raw = safeStorage.get(STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        return {
+          ...base,
+          ...parsed,
+          profiles: {
+            ...base.profiles,
+            ...(parsed.profiles || {})
+          },
+          plan: {
+            1: (parsed.plan && parsed.plan[1]) || base.plan[1],
+            2: (parsed.plan && parsed.plan[2]) || {}
+          },
+          dishes: Array.isArray(parsed.dishes) && parsed.dishes.length ? parsed.dishes : base.dishes,
+          selectedCustomDays: Array.isArray(parsed.selectedCustomDays)
+            ? parsed.selectedCustomDays.slice(0, 14)
+            : base.selectedCustomDays,
+          extraShopping: Array.isArray(parsed.extraShopping) ? parsed.extraShopping : [],
+          checkedShopping: parsed.checkedShopping && typeof parsed.checkedShopping === "object" ? parsed.checkedShopping : {}
+        };
+      } catch (err) {
+        console.warn("Errore lettura stato locale, uso stato predefinito:", err);
+        return base;
+      }
+    }
+
+    let state = loadInitialState();
+
+    let syncConfig = {
+      familyCode: "",
+      firebaseConfigStr: ""
+    };
+    try {
+      const savedSync = JSON.parse(safeStorage.get(SYNC_KEY) || "{}");
+      syncConfig = { ...syncConfig, ...savedSync };
+    } catch (e) {}
+
+    let db = null;
+    let unsubscribeFirestore = null;
+    let isRemoteUpdate = false;
+    let selectedCategory = "Tutti";
+    let modalCategory = "Tutti";
+    let activeSlot = null;
+    let selectedTemplateId = "balanced";
+
+    function generateFamilyCodeInto(inputId) {
+      const prefixes = ["casa", "menu", "tavola", "cuoca", "cucina"];
+      const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const num = Math.floor(1000 + Math.random() * 9000);
+      const code = `${prefix}-${num}`;
+      const el = document.getElementById(inputId);
+      if (el) el.value = code;
+    }
+
+    function copyFamilyCodeFrom(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el || !el.value.trim()) {
+        alert("Inserisci o genera prima un Codice Famiglia.");
+        return;
+      }
+      const val = el.value.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => {
+          alert(`Codice "${val}" copiato! Invialo al partner su WhatsApp.`);
+        }).catch(() => {
+          prompt("Copia manualmente questo codice:", val);
+        });
+      } else {
+        prompt("Copia manualmente questo codice:", val);
+      }
+    }
+
+    function toggleAdminFirebaseBox() {
+      const box = document.getElementById("admin-firebase-box");
+      if (box) box.classList.toggle("hidden");
+    }
+
+    function getDishIcon(dish) {
+      if (!dish) return "🍽️";
+      if (dish.icon) return dish.icon;
+      const fallback = { "Carne": "🥩", "Pesce": "🐟", "Primo": "🍝", "Uova/Formaggi": "🥚", "Legumi/Veg": "🥗", "Extra/Libero": "🍕" };
+      return fallback[dish.category] || "🍽️";
+    }
+
+    function getCategoryStyle(cat) {
+      return CATEGORY_STYLES[cat] || { bg: "bg-slate-50", border: "border-slate-200", badge: "bg-emerald-100 text-emerald-700", iconBg: "bg-slate-100" };
+    }
+
+    function renderIconPicker() {
+      const currentIcon = document.getElementById("dish-icon").value;
+      const grid = document.getElementById("icon-picker-grid");
+      if (!grid) return;
+      grid.innerHTML = FOOD_ICONS.map(ic => `
+        <button type="button" onclick="selectDishIcon('${ic}')" class="text-2xl py-1.5 rounded-lg flex items-center justify-center transition ${currentIcon === ic ? 'bg-emerald-600 shadow-sm scale-105' : 'bg-white hover:bg-emerald-50 border border-slate-200'}">
+          ${ic}
+        </button>
+      `).join("");
+    }
+
+    function selectDishIcon(ic) {
+      document.getElementById("dish-icon").value = ic;
+      renderIconPicker();
+    }
+
+    // ---- CALCOLO AUTOMATICO MACRO & GRAMMATURE ----
+    function computeMacrosFromIngredients(rawText) {
+      const parts = (rawText || "").split(",").map(s => s.trim()).filter(Boolean);
+      let totP = 0, totC = 0, totF = 0, totKcal = 0, matchedCount = 0;
+
+      parts.forEach(part => {
+        const lower = part.toLowerCase();
+        const entry = NUTRITION_DB.find(item => item.keys.some(k => lower.includes(k)));
+        if (!entry) return;
+
+        const numMatch = part.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|l)?/i);
+        let qty = numMatch ? parseFloat(numMatch[1].replace(",", ".")) : (entry.perUnit ? 1 : 100);
+        const unit = numMatch && numMatch[2] ? numMatch[2].toLowerCase() : "";
+
+        if (entry.perUnit) {
+          totP += entry.p * qty;
+          totC += entry.c * qty;
+          totF += entry.f * qty;
+          totKcal += entry.kcal * qty;
+          matchedCount++;
+        } else {
+          if (unit === "kg" || unit === "l") qty *= 1000;
+          const factor = qty / 100;
+          totP += entry.p * factor;
+          totC += entry.c * factor;
+          totF += entry.f * factor;
+          totKcal += entry.kcal * factor;
+          matchedCount++;
+        }
+      });
+
+      return {
+        matchedCount,
+        pro: Math.round(totP),
+        carb: Math.round(totC),
+        fat: Math.round(totF),
+        kcal: Math.round(totKcal)
+      };
+    }
+
+    function previewIngredientsMacros() {
+      const raw = document.getElementById("dish-ingredients").value;
+      const previewEl = document.getElementById("ingredients-macro-preview");
+      if (!previewEl) return;
+      const res = computeMacrosFromIngredients(raw);
+      if (res.matchedCount > 0) {
+        previewEl.classList.remove("hidden");
+        previewEl.textContent = `Anteprima stimata (${res.matchedCount} ingr. riconosciuti): ${res.kcal} kcal · P:${res.pro}g · C:${res.carb}g · G:${res.fat}g`;
+      } else {
+        previewEl.classList.add("hidden");
+      }
+    }
+
+    function calculateMacrosFromIngredients() {
+      const raw = document.getElementById("dish-ingredients").value;
+      const res = computeMacrosFromIngredients(raw);
+      if (res.matchedCount === 0) {
+        alert("Non ho riconosciuto alimenti con grammature nel campo Ingredienti. Esempio: Petto di pollo 150 gr, Pasta 80 gr, Zucchine 200 gr, Olio EVO 10 gr");
+        return;
+      }
+      document.getElementById("dish-pro").value = res.pro;
+      document.getElementById("dish-carb").value = res.carb;
+      document.getElementById("dish-fat").value = res.fat;
+      document.getElementById("dish-kcal").value = res.kcal;
+    }
+
+    function estimateMacrosFromKcal() {
+      const kcal = parseFloat(document.getElementById("dish-kcal").value) || 0;
+      if (kcal <= 0) {
+        alert("Inserisci prima le Kcal totali per 1 porzione.");
+        return;
+      }
+      const cat = document.getElementById("dish-category").value;
+      const r = CATEGORY_MACRO_RATIOS[cat] || { p: 0.25, c: 0.45, f: 0.30 };
+      document.getElementById("dish-pro").value = Math.round((kcal * r.p) / 4);
+      document.getElementById("dish-carb").value = Math.round((kcal * r.c) / 4);
+      document.getElementById("dish-fat").value = Math.round((kcal * r.f) / 9);
+    }
+
+    function recalcKcalFromMacros() {
+      const p = parseFloat(document.getElementById("dish-pro").value) || 0;
+      const c = parseFloat(document.getElementById("dish-carb").value) || 0;
+      const f = parseFloat(document.getElementById("dish-fat").value) || 0;
+      if (p > 0 || c > 0 || f > 0) {
+        document.getElementById("dish-kcal").value = Math.round(p * 4 + c * 4 + f * 9);
+      }
+    }
+
+    function parseIngredientWithScale(ingStr, totalScale) {
+      const match = ingStr.match(/^(.*?)(\d+(?:[.,]\d+)?)\s*(g|gr|kg|ml|l)?(.*)$/i);
+      if (!match) {
+        return { baseName: ingStr.trim(), qty: totalScale, unit: "", isNumeric: false };
+      }
+      const prefix = match[1].trim();
+      const numVal = parseFloat(match[2].replace(",", "."));
+      let unit = (match[3] || "").toLowerCase();
+      const suffix = match[4].trim();
+
+      if (/^uova$/i.test(prefix) && !unit) {
+        const eggs = Math.round(numVal * totalScale * 10) / 10;
+        return { baseName: "Uova", qty: eggs, unit: "", isNumeric: true };
+      }
+
+      if (unit === "g" || unit === "gr") unit = "gr";
+      let scaled = numVal * totalScale;
+      if (unit === "gr" || unit === "ml") {
+        scaled = Math.round(scaled);
+      } else {
+        scaled = Math.round(scaled * 10) / 10;
+      }
+
+      const cleanName = [prefix, suffix].filter(Boolean).join(" ").trim();
+      return { baseName: cleanName || ingStr.trim(), qty: scaled, unit, isNumeric: true };
+    }
+
+    function formatDishGramsSummary(dish, scale) {
+      if (!dish || !Array.isArray(dish.ingredients) || dish.ingredients.length === 0) return "";
+      const items = dish.ingredients
+        .filter(ing => !/^olio(\s+evo)?$/i.test(ing.trim()))
+        .map(ing => {
+          const parsed = parseIngredientWithScale(ing, scale);
+          if (!parsed.isNumeric) return parsed.baseName;
+          return `${parsed.baseName} ${parsed.qty}${parsed.unit ? " " + parsed.unit : ""}`;
+        });
+      return items.join(" · ");
+    }
+
+    function getDepartmentForIngredient(name) {
+      const lower = (name || "").toLowerCase();
+      for (const dep of DEPARTMENTS) {
+        if (dep.keys.some(k => lower.includes(k))) return dep.id;
+      }
+      return "condimenti";
+    }
+
+    // ---- ONBOARDING & TEMPLATE ----
+    function renderTemplateCards() {
+      const container = document.getElementById("template-cards");
+      if (!container) return;
+      container.innerHTML = TEMPLATES.map(tpl => `
+        <button type="button" onclick="selectTemplateCard('${tpl.id}')" class="w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${selectedTemplateId === tpl.id ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+          <div class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-2xl shrink-0">${tpl.icon}</div>
+          <div class="flex-1">
+            <div class="font-bold text-sm text-slate-800">${tpl.title}</div>
+            <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${tpl.desc}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function selectTemplateCard(id) {
+      selectedTemplateId = id;
+      renderTemplateCards();
+    }
+
+    function openOnboardingModal() {
+      document.getElementById("onb-name-p1").value = state.profiles.p1.name || "Lui";
+      document.getElementById("onb-target-p1").value = state.profiles.p1.targetKcal || 1750;
+      document.getElementById("onb-name-p2").value = state.profiles.p2.name || "Lei";
+      document.getElementById("onb-target-p2").value = state.profiles.p2.targetKcal || 1450;
+      document.getElementById("onb-family-code").value = syncConfig.familyCode || "";
+
+      const radios = document.querySelectorAll('input[name="onb-shop-mode"]');
+      radios.forEach(r => { r.checked = (r.value === state.shoppingViewMode); });
+
+      renderTemplateCards();
+      document.getElementById("onboarding-modal").classList.remove("hidden");
+    }
+
+    function closeOnboardingModal(markCompleted) {
+      if (markCompleted && !state.onboardingCompleted) {
+        state.onboardingCompleted = true;
+        saveState();
+      }
+      document.getElementById("onboarding-modal").classList.add("hidden");
+    }
+
+    function applyOnboardingSelection() {
+      const tpl = TEMPLATES.find(t => t.id === selectedTemplateId) || TEMPLATES[0];
+      const targetRadio = document.querySelector('input[name="tpl-target"]:checked');
+      const target = targetRadio ? targetRadio.value : "1";
+      const modeRadio = document.querySelector('input[name="onb-shop-mode"]:checked');
+      state.shoppingViewMode = modeRadio ? modeRadio.value : "departments";
+
+      state.profiles.p1.name = document.getElementById("onb-name-p1").value.trim() || "Lui";
+      state.profiles.p1.targetKcal = parseInt(document.getElementById("onb-target-p1").value, 10) || 1750;
+      state.profiles.p2.name = document.getElementById("onb-name-p2").value.trim() || "Lei";
+      state.profiles.p2.targetKcal = parseInt(document.getElementById("onb-target-p2").value, 10) || 1450;
+
+      const newCode = document.getElementById("onb-family-code").value.trim();
+      if (newCode !== syncConfig.familyCode) {
+        syncConfig.familyCode = newCode;
+        safeStorage.set(SYNC_KEY, JSON.stringify(syncConfig));
+      }
+
+      const weeksToApply = target === "both" ? [1, 2] : [parseInt(target, 10)];
+      const hasExisting = weeksToApply.some(w => state.plan[w] && Object.keys(state.plan[w]).length > 0);
+
+      if (state.onboardingCompleted && hasExisting) {
+        const ok = confirm(`Applicare "${tpl.title}" sostituirà i pasti già presenti in ${target === "both" ? "entrambe le settimane" : "Settimana " + target}. Continuare?`);
+        if (!ok) return;
+      }
+
+      weeksToApply.forEach(w => {
+        state.plan[w] = tpl.build();
+      });
+
+      state.onboardingCompleted = true;
+      saveState();
+      document.getElementById("onboarding-modal").classList.add("hidden");
+      refreshUI();
+      initFirebaseSync();
+    }
+
+    // ---- FIREBASE SYNC ----
+    function getEffectiveFirebaseConfig() {
+      if (syncConfig.firebaseConfigStr && syncConfig.firebaseConfigStr.trim()) {
+        let cleanStr = syncConfig.firebaseConfigStr.trim();
+        if (!cleanStr.startsWith("{")) {
+          const match = cleanStr.match(/\{[\s\S]*\}/);
+          if (match) cleanStr = match[0];
+        }
+        const jsonReady = cleanStr.replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2": ').replace(/'/g, '"');
+        return JSON.parse(jsonReady);
+      }
+      if (DEFAULT_FIREBASE_CONFIG && typeof DEFAULT_FIREBASE_CONFIG === "object") {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+      return null;
+    }
+
+    function initFirebaseSync() {
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+        unsubscribeFirestore = null;
+      }
+      if (!syncConfig.familyCode) {
+        updateSyncBadge("Modalità Locale (Pronta per Sync)", false);
+        return;
+      }
+      if (typeof firebase === "undefined") {
+        updateSyncBadge("Modalità Locale (SDK non caricato)", false);
+        return;
+      }
+      let cfg = null;
+      try {
+        cfg = getEffectiveFirebaseConfig();
+      } catch (e) {
+        console.error("Errore parsing Firebase config:", e);
+        updateSyncBadge("Config Firebase non valida", false);
+        return;
+      }
+      if (!cfg) {
+        updateSyncBadge("Sync in attesa config Firebase", false);
+        return;
+      }
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        db = firebase.firestore();
+
+        const docRef = db.collection("familyMenus").doc(syncConfig.familyCode.trim());
+        updateSyncBadge("Connessione Sync...", true);
+
+        unsubscribeFirestore = docRef.onSnapshot((doc) => {
+          updateSyncBadge(`Sync Attivo · ${syncConfig.familyCode}`, true);
+          if (doc.exists) {
+            const remoteData = doc.data();
+            isRemoteUpdate = true;
+            state.dishes = Array.isArray(remoteData.dishes) && remoteData.dishes.length ? remoteData.dishes : state.dishes;
+            state.plan = remoteData.plan || state.plan;
+            state.extraShopping = Array.isArray(remoteData.extraShopping) ? remoteData.extraShopping : [];
+            state.checkedShopping = remoteData.checkedShopping || {};
+            if (Array.isArray(remoteData.selectedCustomDays)) {
+              state.selectedCustomDays = remoteData.selectedCustomDays.slice(0, 14);
+            }
+            if (remoteData.shoppingViewMode) state.shoppingViewMode = remoteData.shoppingViewMode;
+            if (remoteData.profiles) state.profiles = remoteData.profiles;
+            safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+            refreshUI();
+            isRemoteUpdate = false;
+          } else {
+            pushStateToCloud();
+          }
+        }, (err) => {
+          console.error(err);
+          updateSyncBadge("Errore Sync (controlla config)", false);
+        });
+      } catch (e) {
+        console.error("Errore init Firebase:", e);
+        updateSyncBadge("Errore avvio Sync", false);
+      }
+    }
+
+    function updateSyncBadge(text, active) {
+      const el = document.getElementById("sync-status");
+      if (el) el.textContent = active ? `🟢 ${text}` : `⚪ ${text}`;
+    }
+
+    function pushStateToCloud() {
+      if (!db || !syncConfig.familyCode || isRemoteUpdate) return;
+      const docRef = db.collection("familyMenus").doc(syncConfig.familyCode.trim());
+      docRef.set({
+        dishes: state.dishes,
+        plan: state.plan,
+        selectedCustomDays: state.selectedCustomDays,
+        shoppingViewMode: state.shoppingViewMode,
+        extraShopping: state.extraShopping,
+        checkedShopping: state.checkedShopping,
+        profiles: state.profiles,
+        updatedAt: Date.now()
+      }, { merge: true }).catch(err => console.error("Errore salvataggio cloud:", err));
+    }
+
+    function saveState() {
+      safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+      pushStateToCloud();
+    }
+
+    function refreshUI() {
+      updateProfileButtons();
+      updateShoppingModeButtons();
+      renderPlan();
+      renderDishes();
+      renderShoppingList();
+    }
+
+    // ---- NAVIGAZIONE & PROFILI ----
+    function setActiveProfile(prof) {
+      state.activeProfile = prof;
+      safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+      updateProfileButtons();
+      renderPlan();
+    }
+
+    function updateProfileButtons() {
+      const b1 = document.getElementById("prof-btn-p1");
+      const b2 = document.getElementById("prof-btn-p2");
+      const bBoth = document.getElementById("prof-btn-both");
+      const n1 = state.profiles.p1.name || "Lui";
+      const n2 = state.profiles.p2.name || "Lei";
+      b1.textContent = n1;
+      b2.textContent = n2;
+      bBoth.textContent = `${n1} + ${n2}`;
+
+      const activeCls = "px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white transition";
+      const idleCls = "px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 transition";
+      b1.className = state.activeProfile === "p1" ? activeCls : idleCls;
+      b2.className = state.activeProfile === "p2" ? activeCls : idleCls;
+      bBoth.className = state.activeProfile === "both" ? activeCls : idleCls;
+    }
+
+    function setShoppingViewMode(mode) {
+      state.shoppingViewMode = mode;
+      saveState();
+      updateShoppingModeButtons();
+      renderShoppingList();
+    }
+
+    function updateShoppingModeButtons() {
+      const btnDept = document.getElementById("shop-mode-dept");
+      const btnFlat = document.getElementById("shop-mode-flat");
+      if (!btnDept || !btnFlat) return;
+      const activeCls = "flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition";
+      const idleCls = "flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-600 transition";
+      btnDept.className = state.shoppingViewMode === "departments" ? activeCls : idleCls;
+      btnFlat.className = state.shoppingViewMode === "flat" ? activeCls : idleCls;
+    }
+
+    function switchTab(tab) {
+      ["plan", "dishes", "shopping"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        navBtn.classList.toggle("text-emerald-600", t === tab);
+        navBtn.classList.toggle("font-semibold", t === tab);
+        navBtn.classList.toggle("text-slate-400", t !== tab);
+      });
+      if (tab === "shopping") {
+        updateShoppingModeButtons();
+        renderShoppingList();
+      }
+      if (tab === "dishes") {
+        renderIconPicker();
+        renderDishes();
+      }
+      if (tab === "plan") renderPlan();
+    }
+
+    function setWeek(w) {
+      state.currentWeek = w;
+      safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+      document.getElementById("btn-week-1").className = w === 1
+        ? "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition"
+        : "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 transition";
+      document.getElementById("btn-week-2").className = w === 2
+        ? "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition"
+        : "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 transition";
+      renderPlan();
+    }
+
+    function clearCurrentWeek() {
+      if (confirm(`Vuoi svuotare tutti i pasti della Settimana ${state.currentWeek}?`)) {
+        state.plan[state.currentWeek] = {};
+        saveState();
+        renderPlan();
+      }
+    }
+
+    function getDishById(id) {
+      return state.dishes.find(d => d.id === id) || null;
+    }
+
+    function normalizeSlot(slotData) {
+      if (!slotData) return null;
+      if (typeof slotData === "string") return { dishId: slotData, multP1: 1, multP2: 1 };
+      return slotData;
+    }
+
+    // ---- RENDER PIANO SETTIMANALE ----
+    function renderPlan() {
+      const container = document.getElementById("days-container");
+      container.innerHTML = "";
+      const weekPlan = state.plan[state.currentWeek] || {};
+      const mode = state.activeProfile;
+      const t1 = state.profiles.p1.targetKcal || 0;
+      const t2 = state.profiles.p2.targetKcal || 0;
+      const targetKcal = mode === "both" ? (t1 + t2) : (mode === "p1" ? t1 : t2);
+      const profileLabel = mode === "both"
+        ? `${state.profiles.p1.name} + ${state.profiles.p2.name}`
+        : state.profiles[mode].name;
+
+      DAYS.forEach(day => {
+        const dayData = weekPlan[day] || { lunch: null, dinner: null };
+        const lunchSlot = normalizeSlot(dayData.lunch);
+        const dinnerSlot = normalizeSlot(dayData.dinner);
+
+        const lunchDish = lunchSlot ? getDishById(lunchSlot.dishId) : null;
+        const dinnerDish = dinnerSlot ? getDishById(dinnerSlot.dishId) : null;
+
+        const getMult = (slot) => {
+          if (!slot) return 0;
+          if (mode === "both") return (parseFloat(slot.multP1) || 1) + (parseFloat(slot.multP2) || 1);
+          return mode === "p1" ? (parseFloat(slot.multP1) || 1) : (parseFloat(slot.multP2) || 1);
+        };
+
+        const lMult = getMult(lunchSlot);
+        const dMult = getMult(dinnerSlot);
+
+        const lKcal = lunchDish ? Math.round(lunchDish.kcal * lMult) : 0;
+        const lPro = lunchDish ? Math.round(lunchDish.pro * lMult) : 0;
+        const lCarb = lunchDish ? Math.round(lunchDish.carb * lMult) : 0;
+        const lFat = lunchDish ? Math.round(lunchDish.fat * lMult) : 0;
+
+        const dKcal = dinnerDish ? Math.round(dinnerDish.kcal * dMult) : 0;
+        const dPro = dinnerDish ? Math.round(dinnerDish.pro * dMult) : 0;
+        const dCarb = dinnerDish ? Math.round(dinnerDish.carb * dMult) : 0;
+        const dFat = dinnerDish ? Math.round(dinnerDish.fat * dMult) : 0;
+
+        const totKcal = lKcal + dKcal;
+        const totPro = lPro + dPro;
+        const totCarb = lCarb + dCarb;
+        const totFat = lFat + dFat;
+
+        const kcalFromMacros = (totPro * 4) + (totCarb * 4) + (totFat * 9);
+        const pPct = kcalFromMacros > 0 ? Math.round((totPro * 4 * 100) / kcalFromMacros) : 0;
+        const cPct = kcalFromMacros > 0 ? Math.round((totCarb * 4 * 100) / kcalFromMacros) : 0;
+        const fPct = kcalFromMacros > 0 ? Math.max(0, 100 - pPct - cPct) : 0;
+
+        const pctProgress = targetKcal > 0 ? Math.min(100, Math.round((totKcal * 100) / targetKcal)) : 0;
+        const diff = targetKcal > 0 ? targetKcal - totKcal : 0;
+        const isOver = targetKcal > 0 && totKcal > targetKcal + 100;
+        const kcalBadgeColor = isOver ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
+        const barColor = isOver ? "bg-amber-500" : "bg-emerald-500";
+
+        const lStyle = lunchDish ? getCategoryStyle(lunchDish.category) : null;
+        const dStyle = dinnerDish ? getCategoryStyle(dinnerDish.category) : null;
+        const lGrams = lunchDish ? formatDishGramsSummary(lunchDish, lMult) : "";
+        const dGrams = dinnerDish ? formatDishGramsSummary(dinnerDish, dMult) : "";
+
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden";
+        card.innerHTML = `
+          <div class="bg-slate-100/80 px-3.5 py-2 flex justify-between items-center border-b border-slate-200/70">
+            <span class="font-bold text-sm text-slate-800">${day}</span>
+            <span class="${kcalBadgeColor} px-2 py-0.5 rounded text-[11px] font-bold">${totKcal}${targetKcal ? '/' + targetKcal : ''} kcal</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            <div onclick="openMealModal('${day}', 'lunch')" class="p-3 flex items-center justify-between cursor-pointer active:bg-slate-50">
+              <div class="flex items-center gap-3 pr-2 min-w-0">
+                <div class="w-11 h-11 rounded-xl ${lunchDish ? lStyle.iconBg : 'bg-slate-100 border border-dashed border-slate-300'} flex items-center justify-center text-2xl shrink-0">
+                  ${lunchDish ? getDishIcon(lunchDish) : '➕'}
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-amber-600 block">☀️ Pranzo ${lunchDish && lMult !== 1 ? `(${lMult}x)` : ''}</span>
+                  ${lunchDish 
+                    ? `<p class="text-sm font-semibold text-slate-800 leading-snug">${lunchDish.name}</p>
+                       ${lGrams ? `<p class="text-[10px] text-emerald-700 font-medium mt-0.5">⚖️ ${lGrams}</p>` : ''}
+                       <p class="text-[11px] text-slate-400 mt-0.5">${lKcal} kcal · P:${lPro}g C:${lCarb}g G:${lFat}g</p>`
+                    : `<p class="text-sm text-slate-400 italic">Tocca per scegliere</p>`}
+                </div>
+              </div>
+              <span class="text-slate-300 text-lg shrink-0">&rsaquo;</span>
+            </div>
+            <div onclick="openMealModal('${day}', 'dinner')" class="p-3 flex items-center justify-between cursor-pointer active:bg-slate-50">
+              <div class="flex items-center gap-3 pr-2 min-w-0">
+                <div class="w-11 h-11 rounded-xl ${dinnerDish ? dStyle.iconBg : 'bg-slate-100 border border-dashed border-slate-300'} flex items-center justify-center text-2xl shrink-0">
+                  ${dinnerDish ? getDishIcon(dinnerDish) : '➕'}
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] uppercase tracking-wider font-bold text-indigo-600 block">🌙 Cena ${dinnerDish && dMult !== 1 ? `(${dMult}x)` : ''}</span>
+                  ${dinnerDish 
+                    ? `<p class="text-sm font-semibold text-slate-800 leading-snug">${dinnerDish.name}</p>
+                       ${dGrams ? `<p class="text-[10px] text-emerald-700 font-medium mt-0.5">⚖️ ${dGrams}</p>` : ''}
+                       <p class="text-[11px] text-slate-400 mt-0.5">${dKcal} kcal · P:${dPro}g C:${dCarb}g G:${dFat}g</p>`
+                    : `<p class="text-sm text-slate-400 italic">Tocca per scegliere</p>`}
+                </div>
+              </div>
+              <span class="text-slate-300 text-lg shrink-0">&rsaquo;</span>
+            </div>
+          </div>
+
+          <!-- RESOCONTO GIORNATA (PRANZO + CENA) -->
+          <div class="bg-slate-50/90 border-t border-slate-200/70 px-3.5 py-2.5 space-y-2">
+            <div class="flex justify-between items-center text-[11px]">
+              <span class="font-bold text-slate-700">Resoconto Giornata (${profileLabel})</span>
+              <span class="font-semibold ${isOver ? 'text-amber-700' : 'text-emerald-700'}">
+                ${targetKcal > 0
+                  ? (diff >= 0 ? `Restano ${diff} kcal` : `+${Math.abs(diff)} kcal oltre target`)
+                  : `${totKcal} kcal totali`}
+              </span>
+            </div>
+            ${targetKcal > 0 ? `
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all" style="width:${pctProgress}%"></div>
+              </div>
+            ` : ''}
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="bg-white rounded-lg py-1 px-1.5 border border-slate-200/80">
+                <div class="text-[10px] font-bold text-rose-600">Proteine</div>
+                <div class="text-xs font-bold text-slate-800">${totPro}g <span class="text-[10px] font-medium text-slate-400">(${pPct}%)</span></div>
+              </div>
+              <div class="bg-white rounded-lg py-1 px-1.5 border border-slate-200/80">
+                <div class="text-[10px] font-bold text-amber-600">Carbo</div>
+                <div class="text-xs font-bold text-slate-800">${totCarb}g <span class="text-[10px] font-medium text-slate-400">(${cPct}%)</span></div>
+              </div>
+              <div class="bg-white rounded-lg py-1 px-1.5 border border-slate-200/80">
+                <div class="text-[10px] font-bold text-sky-600">Grassi</div>
+                <div class="text-xs font-bold text-slate-800">${totFat}g <span class="text-[10px] font-medium text-slate-400">(${fPct}%)</span></div>
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // ---- MODALE SELEZIONE PASTO ----
+    function openMealModal(day, type) {
+      activeSlot = { week: state.currentWeek, day, type };
+      modalCategory = "Tutti";
+      const existing = normalizeSlot(state.plan[state.currentWeek]?.[day]?.[type]);
+
+      document.getElementById("modal-title").textContent = `${day} - ${type === 'lunch' ? 'Pranzo' : 'Cena'}`;
+      document.getElementById("modal-subtitle").textContent = `Settimana ${state.currentWeek} · Tocca l'immagine del piatto`;
+      document.getElementById("label-mult-p1").textContent = `Porzione ${state.profiles.p1.name}`;
+      document.getElementById("label-mult-p2").textContent = `Porzione ${state.profiles.p2.name}`;
+      document.getElementById("select-mult-p1").value = existing ? String(existing.multP1) : "1.25";
+      document.getElementById("select-mult-p2").value = existing ? String(existing.multP2) : "1";
+
+      document.getElementById("modal-search").value = "";
+      document.getElementById("meal-modal").classList.remove("hidden");
+      renderModalDishes();
+    }
+
+    function closeModal() {
+      document.getElementById("meal-modal").classList.add("hidden");
+      activeSlot = null;
+    }
+
+    function renderModalDishes() {
+      const catContainer = document.getElementById("modal-category-filters");
+      catContainer.innerHTML = CATEGORIES.map(cat => `
+        <button type="button" onclick="modalCategory='${cat}'; renderModalDishes()" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${modalCategory === cat ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">
+          ${cat}
+        </button>
+      `).join("");
+
+      const query = document.getElementById("modal-search").value.toLowerCase();
+      const list = document.getElementById("modal-dishes-list");
+      list.innerHTML = "";
+
+      const filtered = state.dishes.filter(d => {
+        const matchText = d.name.toLowerCase().includes(query) || d.category.toLowerCase().includes(query);
+        const matchCat = modalCategory === "Tutti" || d.category === modalCategory;
+        return matchText && matchCat;
+      });
+
+      filtered.forEach(dish => {
+        const style = getCategoryStyle(dish.category);
+        const icon = getDishIcon(dish);
+        const grams = formatDishGramsSummary(dish, 1);
+        const card = document.createElement("div");
+        card.onclick = () => assignDishToSlot(dish.id);
+        card.className = `${style.bg} ${style.border} border rounded-2xl p-3 cursor-pointer flex flex-col items-center text-center justify-between active:scale-95 transition shadow-sm`;
+        card.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl mb-1.5">
+            ${icon}
+          </div>
+          <span class="text-[9px] font-bold uppercase tracking-wide ${style.badge} px-2 py-0.5 rounded-full mb-1">
+            ${dish.category}
+          </span>
+          <p class="text-xs font-bold text-slate-800 leading-tight line-clamp-2 mb-1">${dish.name}</p>
+          ${grams ? `<p class="text-[9px] text-emerald-800/80 line-clamp-2 mb-1">⚖️ ${grams}</p>` : ""}
+          <div class="w-full pt-1 border-t border-black/5 text-[10px] text-slate-600 font-semibold">
+            ${dish.kcal} kcal · P:${dish.pro}g
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function assignDishToSlot(dishId) {
+      if (!activeSlot) return;
+      const { week, day, type } = activeSlot;
+      if (!state.plan[week]) state.plan[week] = {};
+      if (!state.plan[week][day]) state.plan[week][day] = { lunch: null, dinner: null };
+
+      if (!dishId) {
+        state.plan[week][day][type] = null;
+      } else {
+        const multP1 = parseFloat(document.getElementById("select-mult-p1").value) || 1;
+        const multP2 = parseFloat(document.getElementById("select-mult-p2").value) || 1;
+        state.plan[week][day][type] = { dishId, multP1, multP2 };
+      }
+
+      saveState();
+      closeModal();
+      renderPlan();
+    }
+
+    // ---- GESTIONE PIATTI ----
+    function openNewDishForm() {
+      const form = document.getElementById("dish-form");
+      document.getElementById("editing-dish-id").value = "";
+      document.getElementById("dish-form-title").textContent = "Aggiungi un nuovo piatto (1 porzione base)";
+      form.reset();
+      document.getElementById("dish-icon").value = "🍗";
+      document.getElementById("ingredients-macro-preview").classList.add("hidden");
+      form.classList.remove("hidden");
+      renderIconPicker();
+      form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function toggleDishForm() {
+      const form = document.getElementById("dish-form");
+      if (form.classList.contains("hidden")) {
+        openNewDishForm();
+      } else {
+        form.classList.add("hidden");
+        document.getElementById("editing-dish-id").value = "";
+      }
+    }
+
+    function editDish(id) {
+      const dish = getDishById(id);
+      if (!dish) return;
+      const form = document.getElementById("dish-form");
+      document.getElementById("editing-dish-id").value = dish.id;
+      document.getElementById("dish-form-title").textContent = "Modifica piatto (1 porzione base)";
+      document.getElementById("dish-icon").value = getDishIcon(dish);
+      document.getElementById("dish-name").value = dish.name || "";
+      document.getElementById("dish-category").value = dish.category || "Carne";
+      document.getElementById("dish-kcal").value = dish.kcal ?? "";
+      document.getElementById("dish-pro").value = dish.pro ?? "";
+      document.getElementById("dish-carb").value = dish.carb ?? "";
+      document.getElementById("dish-fat").value = dish.fat ?? "";
+      document.getElementById("dish-ingredients").value = (dish.ingredients || []).join(", ");
+      form.classList.remove("hidden");
+      renderIconPicker();
+      previewIngredientsMacros();
+      form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function saveDishForm(e) {
+      e.preventDefault();
+      const editingId = document.getElementById("editing-dish-id").value.trim();
+      const icon = document.getElementById("dish-icon").value || "🍽️";
+      const name = document.getElementById("dish-name").value.trim();
+      const category = document.getElementById("dish-category").value;
+      const kcal = parseInt(document.getElementById("dish-kcal").value) || 0;
+      const pro = parseInt(document.getElementById("dish-pro").value) || 0;
+      const carb = parseInt(document.getElementById("dish-carb").value) || 0;
+      const fat = parseInt(document.getElementById("dish-fat").value) || 0;
+      const ingRaw = document.getElementById("dish-ingredients").value;
+      const ingredients = ingRaw.split(",").map(i => i.trim()).filter(Boolean);
+
+      if (editingId) {
+        const idx = state.dishes.findIndex(d => d.id === editingId);
+        if (idx !== -1) {
+          state.dishes[idx] = {
+            ...state.dishes[idx],
+            id: editingId,
+            icon, name, category, kcal, pro, carb, fat, ingredients
+          };
+        }
+      } else {
+        state.dishes.unshift({
+          id: "d_" + Date.now(),
+          icon, name, category, kcal, pro, carb, fat, ingredients
+        });
+      }
+
+      saveState();
+      e.target.reset();
+      document.getElementById("editing-dish-id").value = "";
+      document.getElementById("dish-icon").value = "🍗";
+      document.getElementById("ingredients-macro-preview").classList.add("hidden");
+      document.getElementById("dish-form").classList.add("hidden");
+      renderDishes();
+      renderPlan();
+    }
+
+    function deleteDish(id) {
+      if (confirm("Eliminare questo piatto dall'elenco?")) {
+        state.dishes = state.dishes.filter(d => d.id !== id);
+        saveState();
+        renderDishes();
+      }
+    }
+
+    function renderDishes() {
+      const filterContainer = document.getElementById("category-filters");
+      filterContainer.innerHTML = CATEGORIES.map(cat => `
+        <button onclick="selectedCategory='${cat}'; renderDishes()" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${selectedCategory === cat ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}">
+          ${cat}
+        </button>
+      `).join("");
+
+      const list = document.getElementById("dishes-list");
+      const filtered = selectedCategory === "Tutti"
+        ? state.dishes
+        : state.dishes.filter(d => d.category === selectedCategory);
+
+      list.innerHTML = filtered.map(d => {
+        const style = getCategoryStyle(d.category);
+        return `
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex justify-between items-start gap-2.5">
+            <div class="w-12 h-12 rounded-xl ${style.iconBg} flex items-center justify-center text-3xl shrink-0">
+              ${getDishIcon(d)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <span class="text-[10px] font-bold ${style.badge} px-2 py-0.5 rounded">${d.category}</span>
+              <h3 class="font-bold text-sm text-slate-800 mt-1">${d.name}</h3>
+              <p class="text-xs text-slate-600 font-medium mt-0.5">${d.kcal} kcal · P:${d.pro}g · C:${d.carb}g · G:${d.fat}g</p>
+              ${d.ingredients.length ? `<p class="text-[11px] text-emerald-700 mt-1">⚖️ ${d.ingredients.join(", ")}</p>` : ""}
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button onclick="editDish('${d.id}')" title="Modifica piatto" class="text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-lg font-semibold">✏️</button>
+              <button onclick="deleteDish('${d.id}')" title="Elimina piatto" class="text-xs bg-rose-50 text-rose-500 hover:bg-rose-100 border border-rose-200 px-2 py-1 rounded-lg">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ---- LISTA DELLA SPESA (1-14 GIORNI + PER REPARTI) ----
+    function ensureSelectedCustomDays() {
+      if (!Array.isArray(state.selectedCustomDays)) {
+        state.selectedCustomDays = [
+          { week: 1, day: "Lunedì" },
+          { week: 1, day: "Martedì" },
+          { week: 1, day: "Mercoledì" }
+        ];
+      }
+      state.selectedCustomDays = state.selectedCustomDays.slice(0, 14);
+    }
+
+    function isDaySelectedCustom(week, day) {
+      ensureSelectedCustomDays();
+      return state.selectedCustomDays.some(item => item.week === week && item.day === day);
+    }
+
+    function toggleCustomDaySelection(week, day) {
+      ensureSelectedCustomDays();
+      const idx = state.selectedCustomDays.findIndex(item => item.week === week && item.day === day);
+      if (idx !== -1) {
+        state.selectedCustomDays.splice(idx, 1);
+      } else {
+        state.selectedCustomDays.push({ week, day });
+      }
+      saveState();
+      renderShoppingList();
+    }
+
+    function quickSelectDays(mode) {
+      if (mode === "none") {
+        state.selectedCustomDays = [];
+      } else if (mode === "w1") {
+        state.selectedCustomDays = DAYS.map(d => ({ week: 1, day: d }));
+      } else if (mode === "w2") {
+        state.selectedCustomDays = DAYS.map(d => ({ week: 2, day: d }));
+      } else if (mode === "all") {
+        state.selectedCustomDays = [
+          ...DAYS.map(d => ({ week: 1, day: d })),
+          ...DAYS.map(d => ({ week: 2, day: d }))
+        ];
+      }
+      saveState();
+      renderShoppingList();
+    }
+
+    function renderCustomDaysPicker() {
+      ensureSelectedCustomDays();
+      const countEl = document.getElementById("custom-days-count");
+      countEl.textContent = `${state.selectedCustomDays.length} / 14`;
+
+      const grid = document.getElementById("custom-days-checkboxes");
+      const options = [];
+      [1, 2].forEach(w => {
+        DAYS.forEach(d => {
+          const checked = isDaySelectedCustom(w, d);
+          options.push(`
+            <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition ${checked ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleCustomDaySelection(${w}, '${d}')" class="w-3.5 h-3.5 accent-emerald-600 rounded" />
+              <span>${d} · S${w}</span>
+            </label>
+          `);
+        });
+      });
+      grid.innerHTML = options.join("");
+    }
+
+    function accumulateFromSlots(slotsList, aggregated) {
+      slotsList.forEach(rawSlot => {
+        const slot = normalizeSlot(rawSlot);
+        if (!slot || !slot.dishId) return;
+        const dish = getDishById(slot.dishId);
+        if (!dish || !dish.ingredients) return;
+
+        const m1 = parseFloat(slot.multP1) || 1;
+        const m2 = parseFloat(slot.multP2) || 1;
+        const combinedScale = m1 + m2;
+
+        dish.ingredients.forEach(ing => {
+          const parsed = parseIngredientWithScale(ing, combinedScale);
+          const aggKey = `${parsed.baseName.toLowerCase()}__${parsed.unit}`;
+          if (!aggregated[aggKey]) {
+            aggregated[aggKey] = {
+              name: parsed.baseName,
+              qty: 0,
+              unit: parsed.unit,
+              isNumeric: parsed.isNumeric,
+              mealsCount: 0,
+              deptId: getDepartmentForIngredient(parsed.baseName)
+            };
+          }
+          aggregated[aggKey].qty += parsed.qty;
+          aggregated[aggKey].mealsCount += 1;
+        });
+      });
+    }
+
+    function renderShoppingItemRow(item) {
+      const checked = !!state.checkedShopping[item.key];
+      const safeKey = encodeURIComponent(item.key);
+      return `
+        <div class="flex items-center justify-between p-3">
+          <label class="flex items-center gap-3 flex-1 cursor-pointer">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleShoppingItem(decodeURIComponent('${safeKey}'))" class="w-4 h-4 accent-emerald-600 rounded" />
+            <span class="text-sm ${checked ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${item.label}</span>
+          </label>
+          ${item.isExtra ? `<button onclick="removeExtraItem(${item.idx})" class="text-xs text-rose-400 px-2">&times;</button>` : ""}
+        </div>
+      `;
+    }
+
+    function renderShoppingList() {
+      const n1 = state.profiles.p1.name || "Lui";
+      const n2 = state.profiles.p2.name || "Lei";
+      const filter = document.getElementById("shopping-filter").value;
+      const pickerEl = document.getElementById("custom-days-picker");
+      const aggregated = {};
+
+      if (filter === "custom") {
+        pickerEl.classList.remove("hidden");
+        renderCustomDaysPicker();
+        ensureSelectedCustomDays();
+
+        document.getElementById("shopping-couple-label").textContent =
+          `${state.selectedCustomDays.length} giorni selezionati · ${n1} + ${n2}`;
+
+        state.selectedCustomDays.forEach(({ week, day }) => {
+          const dayObj = state.plan[week]?.[day];
+          if (!dayObj) return;
+          accumulateFromSlots([dayObj.lunch, dayObj.dinner], aggregated);
+        });
+      } else {
+        pickerEl.classList.add("hidden");
+        document.getElementById("shopping-couple-label").textContent = `Lista unica combinata: ${n1} + ${n2}`;
+        const weeksToScan = filter === "all" ? [1, 2] : [parseInt(filter, 10)];
+
+        weeksToScan.forEach(w => {
+          const weekPlan = state.plan[w] || {};
+          Object.values(weekPlan).forEach(dayObj => {
+            if (!dayObj) return;
+            accumulateFromSlots([dayObj.lunch, dayObj.dinner], aggregated);
+          });
+        });
+      }
+
+      const allItems = [
+        ...Object.values(aggregated).map(item => {
+          let label = item.name;
+          if (item.isNumeric) {
+            const q = item.unit === "gr" || item.unit === "ml"
+              ? Math.round(item.qty)
+              : Math.round(item.qty * 10) / 10;
+            label = `${item.name}: ${q}${item.unit ? " " + item.unit : ""} (${n1}+${n2}, ${item.mealsCount} ${item.mealsCount === 1 ? "pasto" : "pasti"})`;
+          } else {
+            const q = Math.round(item.qty * 10) / 10;
+            label = `${item.name} (x${q} porzioni totali ${n1}+${n2})`;
+          }
+          return {
+            label,
+            key: `unique_${item.name.toLowerCase()}_${item.unit}`,
+            isExtra: false,
+            deptId: item.deptId
+          };
+        }),
+        ...state.extraShopping.map((name, idx) => ({
+          label: name,
+          key: `extra_${idx}_${name}`,
+          isExtra: true,
+          idx,
+          deptId: getDepartmentForIngredient(name)
+        }))
+      ];
+
+      const container = document.getElementById("shopping-list-container");
+      if (allItems.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-4 text-center text-xs text-slate-400">Nessun ingrediente in lista. Spunta almeno un giorno, pianifica i pasti o aggiungi voci extra!</div>`;
+        return;
+      }
+
+      if (state.shoppingViewMode === "departments") {
+        const groupedHtml = DEPARTMENTS.map(dep => {
+          const items = allItems.filter(it => it.deptId === dep.id);
+          if (items.length === 0) return "";
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="bg-slate-100/90 px-3.5 py-2 flex justify-between items-center border-b border-slate-200/70">
+                <span class="text-xs font-bold text-slate-700">${dep.title}</span>
+                <span class="text-[10px] font-bold bg-white text-slate-500 px-2 py-0.5 rounded-full border border-slate-200">${items.length}</span>
+              </div>
+              <div class="divide-y divide-slate-100">
+                ${items.map(renderShoppingItemRow).join("")}
+              </div>
+            </div>
+          `;
+        }).join("");
+        container.innerHTML = groupedHtml;
+      } else {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+            ${allItems.map(renderShoppingItemRow).join("")}
+          </div>
+        `;
+      }
+    }
+
+    function toggleShoppingItem(key) {
+      state.checkedShopping[key] = !state.checkedShopping[key];
+      saveState();
+      renderShoppingList();
+    }
+
+    function addExtraItem(e) {
+      e.preventDefault();
+      const input = document.getElementById("extra-item-input");
+      const val = input.value.trim();
+      if (!val) return;
+      state.extraShopping.push(val);
+      input.value = "";
+      saveState();
+      renderShoppingList();
+    }
+
+    function removeExtraItem(idx) {
+      state.extraShopping.splice(idx, 1);
+      saveState();
+      renderShoppingList();
+    }
+
+    function resetCheckedItems() {
+      state.checkedShopping = {};
+      saveState();
+      renderShoppingList();
+    }
+
+    // ---- IMPOSTAZIONI ----
+    function openSettingsModal() {
+      document.getElementById("set-name-p1").value = state.profiles.p1.name;
+      document.getElementById("set-target-p1").value = state.profiles.p1.targetKcal || "";
+      document.getElementById("set-name-p2").value = state.profiles.p2.name;
+      document.getElementById("set-target-p2").value = state.profiles.p2.targetKcal || "";
+      document.getElementById("set-family-code").value = syncConfig.familyCode || "";
+      document.getElementById("set-firebase-config").value = syncConfig.firebaseConfigStr || "";
+
+      const adminBox = document.getElementById("admin-firebase-box");
+      if (adminBox) adminBox.classList.add("hidden");
+
+      const hint = document.getElementById("sync-hint-text");
+      if (hint && DEFAULT_FIREBASE_CONFIG) {
+        hint.innerHTML = "Il servizio di sincronizzazione è già attivo! Inserisci un <strong>Codice Famiglia</strong> unico e condividilo con il partner per sincronizzare i due telefoni in tempo reale.";
+      }
+
+      document.getElementById("settings-modal").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settings-modal").classList.add("hidden");
+    }
+
+    function saveSettings() {
+      state.profiles.p1.name = document.getElementById("set-name-p1").value.trim() || "Lui";
+      state.profiles.p1.targetKcal = parseInt(document.getElementById("set-target-p1").value, 10) || 0;
+      state.profiles.p2.name = document.getElementById("set-name-p2").value.trim() || "Lei";
+      state.profiles.p2.targetKcal = parseInt(document.getElementById("set-target-p2").value, 10) || 0;
+
+      syncConfig.familyCode = document.getElementById("set-family-code").value.trim();
+      syncConfig.firebaseConfigStr = document.getElementById("set-firebase-config").value.trim();
+      safeStorage.set(SYNC_KEY, JSON.stringify(syncConfig));
+
+      saveState();
+      closeSettingsModal();
+      refreshUI();
+      initFirebaseSync();
+    }
+
+    // ---- AVVIO ----
+    updateProfileButtons();
+    updateShoppingModeButtons();
+    setWeek(state.currentWeek);
+    initFirebaseSync();
+    if (!state.onboardingCompleted) {
+      openOnboardingModal();
+    }
+  </script>
+</body>
+</html>
